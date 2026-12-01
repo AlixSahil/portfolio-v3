@@ -43,7 +43,6 @@ export default function Credentials() {
                 <p className="edu-short">{item.short}</p>
                 <h3>{item.degree}</h3>
                 <p className="edu-school">{item.school}</p>
-                <p className="edu-score">{item.score}</p>
               </RevealItem>
             ))}
           </Reveal>

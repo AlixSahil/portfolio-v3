@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { motion, useScroll, useTransform } from 'motion/react';
+import { m, useScroll, useTransform } from 'motion/react';
 import { LuArrowRight, LuArrowDown, LuDownload } from 'react-icons/lu';
 import { FaGithub, FaLinkedinIn } from 'react-icons/fa6';
 import { profile, experience, education } from '../../data/portfolio.js';
@@ -37,58 +37,84 @@ export default function Hero() {
   const ref = useRef(null);
   const reduced = useReducedMotion();
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] });
-  // Subtle parallax: ambient light drifts slower than the page, copy lifts and fades.
+  // Subtle parallax & depth fade: ambient light drifts slower, copy lifts and softens as it exits.
   const glowY = useTransform(scrollYProgress, [0, 1], ['0%', '30%']);
   const gridY = useTransform(scrollYProgress, [0, 1], ['0%', '12%']);
-  const contentY = useTransform(scrollYProgress, [0, 1], ['0%', '-8%']);
-  const contentOpacity = useTransform(scrollYProgress, [0, 0.7], [1, 0.15]);
+  const contentY = useTransform(scrollYProgress, [0, 1], ['0%', '-7%']);
+  const contentOpacity = useTransform(scrollYProgress, [0.25, 0.92], [1, 0.18]);
+  const contentScale = useTransform(scrollYProgress, [0.25, 0.95], [1, 0.972]);
+  const contentFilter = useTransform(scrollYProgress, [0.35, 0.95], ['blur(0px)', 'blur(3.5px)']);
+
+  const onPointerMove = event => {
+    if (reduced || event.pointerType !== 'mouse' || !ref.current) return;
+    const rect = ref.current.getBoundingClientRect();
+    ref.current.style.setProperty('--hx', `${event.clientX - rect.left}px`);
+    ref.current.style.setProperty('--hy', `${event.clientY - rect.top}px`);
+    ref.current.dataset.hovering = 'true';
+  };
+
+  const onPointerLeave = () => {
+    if (!ref.current) return;
+    delete ref.current.dataset.hovering;
+  };
 
   const current = experience[0];
   const previous = experience[1];
   const degree = education[0];
 
   return (
-    <section id="top" className="hero" ref={ref} aria-labelledby="hero-title">
+    <section
+      id="top"
+      className="hero"
+      ref={ref}
+      aria-labelledby="hero-title"
+      onPointerMove={onPointerMove}
+      onPointerLeave={onPointerLeave}
+    >
       <div className="hero-bg" aria-hidden="true">
-        <motion.div className="hero-grid" style={reduced ? undefined : { y: gridY }} />
-        <motion.div className="hero-glow" style={reduced ? undefined : { y: glowY }}>
+        <m.div className="hero-grid" style={reduced ? undefined : { y: gridY }} />
+        <m.div className="hero-grid hero-grid--focus" style={reduced ? undefined : { y: gridY }} />
+        <m.div className="hero-glow" style={reduced ? undefined : { y: glowY }}>
           <span className="glow glow-a" />
           <span className="glow glow-b" />
-        </motion.div>
+        </m.div>
         <div className="hero-noise" />
       </div>
 
-      <motion.div className="container hero-inner" style={reduced ? undefined : { y: contentY, opacity: contentOpacity }}>
+      <m.div
+        className="container hero-inner"
+        style={reduced ? undefined : { y: contentY, opacity: contentOpacity, scale: contentScale, filter: contentFilter }}
+      >
         <div className="hero-top">
-          <motion.p className="status-pill" {...fadeUp(0)}>
+          <m.p className="status-pill" {...fadeUp(0)}>
             <span className="status-dot" aria-hidden="true" />
             {profile.availability}
-          </motion.p>
-          <motion.p className="hero-identity" {...fadeUp(0.08)}>
+          </m.p>
+          <m.p className="hero-identity" {...fadeUp(0.08)}>
             <span>{profile.name}</span>
             <span className="hero-identity-sep" aria-hidden="true">/</span>
             <span>{profile.role}</span>
-          </motion.p>
+          </m.p>
         </div>
 
         <h1 id="hero-title" className="hero-title" aria-label="Software that real businesses run on.">
           {headline.map((line, i) => (
             <span className="line-mask" key={line.text} aria-hidden="true">
-              <motion.span className={`line${line.accent ? ' line--accent' : ''}`} custom={i} variants={lineVariants} initial="hidden" animate="visible">
+              <m.span className={`line${line.accent ? ' line--accent' : ''}`} custom={i} variants={lineVariants} initial="hidden" animate="visible">
                 {line.accent ? <em>{line.text}</em> : line.text}
-              </motion.span>
+              </m.span>
             </span>
           ))}
         </h1>
 
         <div className="hero-bottom">
           <div className="hero-lead">
-            <motion.p className="hero-intro" {...slideUp(0.1)}>
+            <m.p className="hero-intro" {...slideUp(0.1)}>
               I&apos;m {profile.firstName}, a full-stack software developer building enterprise applications, REST APIs,
               automation platforms and AI-powered tools, from database schema to deployment.
-            </motion.p>
+            </m.p>
 
-            <motion.div className="hero-actions" {...fadeUp(0.35)}>
+            <m.div className="hero-actions" {...fadeUp(0.35)}>
               <MagneticLink className="btn-primary btn-lg" href="#work">
                 Explore my work
                 <LuArrowRight aria-hidden="true" />
@@ -100,9 +126,9 @@ export default function Hero() {
                 <LuDownload aria-hidden="true" />
                 Résumé
               </a>
-            </motion.div>
+            </m.div>
 
-            <motion.div className="hero-social" {...fadeUp(0.45)}>
+            <m.div className="hero-social" {...fadeUp(0.45)}>
               <a href={profile.github} target="_blank" rel="noopener noreferrer" className="social-link">
                 <FaGithub aria-hidden="true" />
                 <span>GitHub</span>
@@ -111,10 +137,10 @@ export default function Hero() {
                 <FaLinkedinIn aria-hidden="true" />
                 <span>LinkedIn</span>
               </a>
-            </motion.div>
+            </m.div>
           </div>
 
-          <motion.dl className="hero-meta" {...fadeUp(0.45)}>
+          <m.dl className="hero-meta" {...fadeUp(0.45)}>
             <div>
               <dt>Currently</dt>
               <dd>
@@ -143,14 +169,14 @@ export default function Hero() {
                 <span>Jharkhand, India</span>
               </dd>
             </div>
-          </motion.dl>
+          </m.dl>
         </div>
-      </motion.div>
+      </m.div>
 
-      <motion.a className="scroll-cue" href="#about" aria-label="Scroll to About" {...fadeUp(0.9)}>
+      <m.a className="scroll-cue" href="#about" aria-label="Scroll to About" {...fadeUp(0.9)}>
         <span className="scroll-cue-line" aria-hidden="true" />
         <LuArrowDown aria-hidden="true" />
-      </motion.a>
+      </m.a>
     </section>
   );
 }

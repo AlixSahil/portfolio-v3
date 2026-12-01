@@ -1,40 +1,49 @@
 import { useEffect, useState } from 'react';
 
-// Tracks which section is passing through a thin band ~40% down the viewport.
-// IntersectionObserver only fires on threshold crossings — no per-frame layout reads.
+// Tracks which section is active below the header trigger line, preventing the
+// nav indicator from flickering to null between section boundaries.
 export default function useActiveSection(sectionIds) {
   const [active, setActive] = useState(null);
 
   useEffect(() => {
-    const inBand = new Set();
-    const observer = new IntersectionObserver(
-      entries => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) inBand.add(entry.target.id);
-          else inBand.delete(entry.target.id);
-        });
-        const current = sectionIds.find(id => inBand.has(id));
-        setActive(current || null);
-      },
-      { rootMargin: '-40% 0px -58% 0px', threshold: 0 }
-    );
+    let rafId = 0;
 
-    sectionIds.forEach(id => {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    });
+    const update = () => {
+      rafId = 0;
+      const triggerY = Math.max(140, window.innerHeight * 0.38);
 
-    // The last section is short and may never reach the band — snap to it at the bottom.
-    const onScroll = () => {
       if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) {
-        setActive(sectionIds[sectionIds.length - 1]);
+        const lastId = sectionIds[sectionIds.length - 1] || null;
+        setActive(prev => (prev === lastId ? prev : lastId));
+        return;
       }
+
+      let current = null;
+      for (const id of sectionIds) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= triggerY) {
+          current = id;
+        } else {
+          break;
+        }
+      }
+
+      setActive(prev => (prev === current ? prev : current));
     };
-    window.addEventListener('scroll', onScroll, { passive: true });
+
+    const schedule = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
 
     return () => {
-      observer.disconnect();
-      window.removeEventListener('scroll', onScroll);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
     };
   }, [sectionIds]);
 

@@ -1,9 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { LuCopy, LuCheck, LuArrowUpRight, LuPhone, LuMapPin, LuSend, LuDownload } from 'react-icons/lu';
+import { AnimatePresence, m } from 'motion/react';
+import {
+  LuCopy,
+  LuCheck,
+  LuArrowUpRight,
+  LuPhone,
+  LuMapPin,
+  LuSend,
+  LuDownload,
+  LuLoaderCircle,
+  LuMail
+} from 'react-icons/lu';
 import { FaGithub, FaLinkedinIn } from 'react-icons/fa6';
 import { profile } from '../../data/portfolio.js';
-import { Reveal, RevealItem } from '../ui/Reveal.jsx';
+import { Reveal, RevealItem, EASE } from '../ui/Reveal.jsx';
 import MagneticLink from '../ui/MagneticLink.jsx';
 
 async function copyText(text) {
@@ -22,6 +32,18 @@ async function copyText(text) {
   const ok = document.execCommand('copy');
   document.body.removeChild(area);
   if (!ok) throw new Error('copy failed');
+}
+
+function encodeForm(data) {
+  return Object.entries(data)
+    .map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`)
+    .join('&');
+}
+
+function buildMailto({ name, email, message }) {
+  const subject = encodeURIComponent(`Portfolio inquiry from ${name || 'a visitor'}`);
+  const body = encodeURIComponent(`${message}\n\nFrom: ${name}\nEmail: ${email}`);
+  return `mailto:${profile.email}?subject=${subject}&body=${body}`;
 }
 
 function CopyEmail() {
@@ -47,7 +69,7 @@ function CopyEmail() {
       </a>
       <button type="button" className={`copy-btn is-${state}`} onClick={onCopy} aria-label="Copy email address">
         <AnimatePresence mode="wait" initial={false}>
-          <motion.span
+          <m.span
             key={state}
             className="copy-btn-inner"
             initial={{ opacity: 0, y: 8 }}
@@ -57,7 +79,7 @@ function CopyEmail() {
           >
             {state === 'copied' ? <LuCheck aria-hidden="true" /> : <LuCopy aria-hidden="true" />}
             {state === 'copied' ? 'Copied' : state === 'error' ? 'Copy failed' : 'Copy'}
-          </motion.span>
+          </m.span>
         </AnimatePresence>
       </button>
       <span className="sr-only" role="status" aria-live="polite">
@@ -68,45 +90,246 @@ function CopyEmail() {
 }
 
 function ContactForm() {
-  const [status, setStatus] = useState('');
+  const [fields, setFields] = useState({ name: '', email: '', message: '', botField: '' });
+  const [phase, setPhase] = useState('idle'); // idle | sending | sent | fallback | error
+  const [notice, setNotice] = useState('');
+  const [submittedInfo, setSubmittedInfo] = useState(null);
+  const [copiedDraft, setCopiedDraft] = useState(false);
+  const resetBtnRef = useRef(null);
 
-  const onSubmit = event => {
+  const updateField = key => event => {
+    const value = event.target.value;
+    setFields(prev => ({ ...prev, [key]: value }));
+    if (phase === 'error' || phase === 'fallback') {
+      setPhase('idle');
+      setNotice('');
+    }
+  };
+
+  const onSubmit = async event => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const name = String(form.get('name') || '').trim();
-    const email = String(form.get('email') || '').trim();
-    const message = String(form.get('message') || '').trim();
-    const subject = encodeURIComponent(`Portfolio inquiry from ${name || 'a visitor'}`);
-    const body = encodeURIComponent(`${message}\n\nFrom: ${name}\nEmail: ${email}`);
-    window.location.href = `mailto:${profile.email}?subject=${subject}&body=${body}`;
-    setStatus(`Opening your email app… If nothing happens, email ${profile.email} directly.`);
+    if (phase === 'sending') return;
+
+    const name = fields.name.trim();
+    const email = fields.email.trim();
+    const message = fields.message.trim();
+
+    if (!name || !email || message.length < 5) {
+      setPhase('error');
+      setNotice('Please fill in your name, a valid email, and a brief message.');
+      return;
+    }
+
+    // Honeypot triggered — silently pretend it succeeded.
+    if (fields.botField) {
+      setSubmittedInfo({ name, email });
+      setPhase('sent');
+      return;
+    }
+
+    const endpoint = import.meta.env.VITE_CONTACT_ENDPOINT;
+    const isLocalHost = typeof window !== 'undefined' && /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+
+    if (!endpoint && isLocalHost) {
+      setPhase('fallback');
+      setNotice('Form delivery activates automatically on Netlify. On local preview, send via your email app or copy your message below.');
+      return;
+    }
+
+    setPhase('sending');
+    setNotice('');
+
+    try {
+      let response;
+      if (endpoint) {
+        response = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            name,
+            email,
+            message,
+            _subject: `Portfolio inquiry from ${name}`
+          })
+        });
+      } else {
+        response = await fetch('/', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: encodeForm({
+            'form-name': 'contact',
+            'bot-field': fields.botField,
+            name,
+            email,
+            message
+          })
+        });
+      }
+
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+      setSubmittedInfo({ name, email });
+      setFields({ name: '', email: '', message: '', botField: '' });
+      setPhase('sent');
+    } catch {
+      setPhase('fallback');
+      setNotice('Could not reach the form service right now. You can open this draft in your email app or copy it instead.');
+    }
+  };
+
+  useEffect(() => {
+    if (phase === 'sent') {
+      resetBtnRef.current?.focus({ preventScroll: true });
+    }
+  }, [phase]);
+
+  const onCopyDraft = async () => {
+    try {
+      await copyText(`To: ${profile.email}\nFrom: ${fields.name} (${fields.email})\n\n${fields.message}`);
+      setCopiedDraft(true);
+      window.setTimeout(() => setCopiedDraft(false), 2200);
+    } catch {
+      /* ignore */
+    }
   };
 
   return (
-    <form className="card contact-form" onSubmit={onSubmit}>
-      <p className="form-kicker">Or send a quick note</p>
-      <div className="field-row">
-        <label className="field">
-          <span>Name</span>
-          <input name="name" type="text" autoComplete="name" placeholder="Your name" required maxLength={120} />
-        </label>
-        <label className="field">
-          <span>Email</span>
-          <input name="email" type="email" autoComplete="email" placeholder="you@company.com" required maxLength={200} />
-        </label>
-      </div>
-      <label className="field">
-        <span>Message</span>
-        <textarea name="message" rows="4" placeholder="Tell me about the role or project…" required maxLength={4000} />
-      </label>
-      <button className="btn btn-primary btn-block" type="submit">
-        Send message
-        <LuSend aria-hidden="true" />
-      </button>
-      <p className="form-status" role="status" aria-live="polite">
-        {status}
-      </p>
-    </form>
+    <div className="card contact-form">
+      <AnimatePresence mode="wait" initial={false}>
+        {phase === 'sent' ? (
+          <m.div
+            key="sent"
+            className="form-success"
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -12 }}
+            transition={{ duration: 0.35, ease: EASE }}
+          >
+            <span className="form-success-icon" aria-hidden="true">
+              <LuCheck />
+            </span>
+            <p className="form-kicker">Message delivered</p>
+            <h3>Thanks, {submittedInfo?.name || 'there'}.</h3>
+            <p className="form-success-copy">
+              Your note is in my inbox. I&apos;ll reply to <span>{submittedInfo?.email}</span> within a day.
+            </p>
+            <button
+              ref={resetBtnRef}
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => {
+                setPhase('idle');
+                setSubmittedInfo(null);
+              }}
+            >
+              Send another note
+            </button>
+          </m.div>
+        ) : (
+          <m.form
+            key="form"
+            name="contact"
+            method="POST"
+            data-netlify="true"
+            netlify-honeypot="bot-field"
+            className="form-fields"
+            onSubmit={onSubmit}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+          >
+            <input type="hidden" name="form-name" value="contact" />
+            <p className="sr-only">
+              <label>
+                Leave this field empty:
+                <input name="bot-field" value={fields.botField} onChange={updateField('botField')} tabIndex={-1} autoComplete="off" />
+              </label>
+            </p>
+
+            <p className="form-kicker">Or send a quick note</p>
+            <div className="field-row">
+              <label className="field">
+                <span>Name</span>
+                <input
+                  name="name"
+                  type="text"
+                  autoComplete="name"
+                  placeholder="Your name"
+                  required
+                  maxLength={120}
+                  value={fields.name}
+                  onChange={updateField('name')}
+                  disabled={phase === 'sending'}
+                />
+              </label>
+              <label className="field">
+                <span>Email</span>
+                <input
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  placeholder="you@company.com"
+                  required
+                  maxLength={200}
+                  value={fields.email}
+                  onChange={updateField('email')}
+                  disabled={phase === 'sending'}
+                />
+              </label>
+            </div>
+            <label className="field">
+              <span>Message</span>
+              <textarea
+                name="message"
+                rows="4"
+                placeholder="Tell me about the role or project…"
+                required
+                minLength={5}
+                maxLength={4000}
+                value={fields.message}
+                onChange={updateField('message')}
+                disabled={phase === 'sending'}
+              />
+            </label>
+
+            <button className="btn btn-primary btn-block" type="submit" disabled={phase === 'sending'}>
+              {phase === 'sending' ? (
+                <>
+                  <LuLoaderCircle className="form-spinner" aria-hidden="true" />
+                  Sending…
+                </>
+              ) : (
+                <>
+                  Send message
+                  <LuSend aria-hidden="true" />
+                </>
+              )}
+            </button>
+
+            {(phase === 'error' || phase === 'fallback') && notice && (
+              <div className={`form-alert is-${phase}`} role="status" aria-live="polite">
+                <p>{notice}</p>
+                {phase === 'fallback' && (
+                  <div className="form-alert-actions">
+                    <a className="btn btn-secondary btn-sm" href={buildMailto(fields)}>
+                      <LuMail aria-hidden="true" />
+                      Open in email app
+                    </a>
+                    <button type="button" className="btn btn-ghost btn-sm" onClick={onCopyDraft}>
+                      {copiedDraft ? <LuCheck aria-hidden="true" /> : <LuCopy aria-hidden="true" />}
+                      {copiedDraft ? 'Draft copied' : 'Copy message'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </m.form>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
 
@@ -121,7 +344,7 @@ export default function Contact() {
             <span className="eyebrow-rule" aria-hidden="true" />
             Contact
           </RevealItem>
-          <RevealItem as="h2" id="contact-title" className="contact-title">
+          <RevealItem as="h2" blur id="contact-title" className="contact-title">
             Have a role or a project in mind? <em>Let&apos;s build it.</em>
           </RevealItem>
           <RevealItem as="p" className="contact-intro">

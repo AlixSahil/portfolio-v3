@@ -48,9 +48,9 @@ export default defineConfig({
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined;
           if (id.includes('react-icons')) return 'icons';
-          if (id.includes('framer-motion') || id.includes('/motion') || id.includes('motion-dom') || id.includes('motion-utils')) return 'motion';
           if (id.includes('/react-dom/') || id.includes('/react/') || id.includes('/scheduler/')) return 'react-vendor';
-          return 'vendor';
+          if (id.includes('/lenis/')) return 'vendor';
+          return undefined;
         }
       }
     }

@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { motion, useScroll } from 'motion/react';
+import { m, useScroll } from 'motion/react';
 import { LuMapPin, LuAward } from 'react-icons/lu';
 import { experience, achievements } from '../../data/portfolio.js';
 import SectionHeader from '../ui/SectionHeader.jsx';
@@ -33,7 +33,7 @@ export default function Experience() {
 
         <div className="timeline" ref={trackRef}>
           <span className="timeline-rail" aria-hidden="true">
-            <motion.span className="timeline-progress" style={{ scaleY: scrollYProgress }} />
+            <m.span className="timeline-progress" style={{ scaleY: scrollYProgress }} />
           </span>
           <ol>
             {experience.map(job => (

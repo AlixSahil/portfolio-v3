@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
-import { LuMenu, LuX, LuSun, LuMoon, LuArrowUpRight } from 'react-icons/lu';
+import { AnimatePresence, m } from 'motion/react';
+import { LuMenu, LuX, LuSun, LuMoon, LuArrowUpRight, LuSearch } from 'react-icons/lu';
 import { FaGithub, FaLinkedinIn } from 'react-icons/fa6';
 import { navItems, profile } from '../../data/portfolio.js';
 import { getLenis } from '../../hooks/useSmoothScroll.js';
 import { EASE } from '../ui/Reveal.jsx';
+
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
 
 function ThemeToggle({ theme, onToggle }) {
   const isDark = theme === 'dark';
@@ -17,7 +19,7 @@ function ThemeToggle({ theme, onToggle }) {
       title={isDark ? 'Light theme' : 'Dark theme'}
     >
       <AnimatePresence mode="wait" initial={false}>
-        <motion.span
+        <m.span
           key={theme}
           className="icon-btn-glyph"
           initial={{ opacity: 0, rotate: -60, scale: 0.6 }}
@@ -26,13 +28,13 @@ function ThemeToggle({ theme, onToggle }) {
           transition={{ duration: 0.25 }}
         >
           {isDark ? <LuSun aria-hidden="true" /> : <LuMoon aria-hidden="true" />}
-        </motion.span>
+        </m.span>
       </AnimatePresence>
     </button>
   );
 }
 
-export default function Header({ activeSection, theme, onToggleTheme }) {
+export default function Header({ activeSection, theme, onToggleTheme, onOpenCommand }) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef(null);
@@ -92,7 +94,7 @@ export default function Header({ activeSection, theme, onToggleTheme }) {
                   <li key={item.id}>
                     <a href={`#${item.id}`} className={isActive ? 'is-active' : undefined} aria-current={isActive ? 'location' : undefined}>
                       {isActive && (
-                        <motion.span className="nav-indicator" layoutId="nav-indicator" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />
+                        <m.span className="nav-indicator" layoutId="nav-indicator" transition={{ type: 'spring', stiffness: 400, damping: 34 }} />
                       )}
                       <span className="nav-text">{item.label}</span>
                     </a>
@@ -103,6 +105,16 @@ export default function Header({ activeSection, theme, onToggleTheme }) {
           </nav>
 
           <div className="header-actions">
+            <button
+              type="button"
+              className="cmd-trigger"
+              onClick={onOpenCommand}
+              aria-label="Open quick command palette"
+              title="Quick jump (Ctrl/Cmd + K)"
+            >
+              <LuSearch aria-hidden="true" />
+              <kbd>{isMac ? '⌘K' : 'Ctrl K'}</kbd>
+            </button>
             <ThemeToggle theme={theme} onToggle={onToggleTheme} />
             <a className="btn btn-primary btn-sm header-cta" href="#contact">
               Let&apos;s talk
@@ -124,7 +136,7 @@ export default function Header({ activeSection, theme, onToggleTheme }) {
 
       <AnimatePresence>
         {menuOpen && (
-          <motion.div
+          <m.div
             id="mobile-menu"
             ref={sheetRef}
             className="mobile-menu"
@@ -139,7 +151,7 @@ export default function Header({ activeSection, theme, onToggleTheme }) {
             <nav aria-label="Mobile">
               <ol>
                 {navItems.map((item, i) => (
-                  <motion.li
+                  <m.li
                     key={item.id}
                     initial={{ opacity: 0, y: 24 }}
                     animate={{ opacity: 1, y: 0 }}
@@ -149,11 +161,11 @@ export default function Header({ activeSection, theme, onToggleTheme }) {
                       <span className="mobile-menu-index">0{i + 1}</span>
                       {item.label}
                     </a>
-                  </motion.li>
+                  </m.li>
                 ))}
               </ol>
             </nav>
-            <motion.div
+            <m.div
               className="mobile-menu-foot"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -174,8 +186,8 @@ export default function Header({ activeSection, theme, onToggleTheme }) {
                   Résumé
                 </a>
               </div>
-            </motion.div>
-          </motion.div>
+            </m.div>
+          </m.div>
         )}
       </AnimatePresence>
     </>

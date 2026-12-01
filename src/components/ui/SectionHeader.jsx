@@ -9,7 +9,7 @@ export default function SectionHeader({ index, eyebrow, title, intro, id }) {
         <span className="eyebrow-rule" aria-hidden="true" />
         {eyebrow}
       </RevealItem>
-      <RevealItem as="h2" id={id} className="section-title">
+      <RevealItem as="h2" blur id={id} className="section-title">
         {title}
       </RevealItem>
       {intro && (
