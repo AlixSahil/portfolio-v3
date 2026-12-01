@@ -2,7 +2,6 @@ import React from 'react';
 import { about } from '../../data/portfolio.js';
 import SectionHeader from '../ui/SectionHeader.jsx';
 import { Reveal, RevealItem } from '../ui/Reveal.jsx';
-import { trackSpotlight } from '../../hooks/spotlight.js';
 
 export default function About() {
   return (
@@ -24,11 +23,11 @@ export default function About() {
           </div>
 
           <aside className="about-aside">
-            <Reveal className="card info-card spotlight" onPointerMove={trackSpotlight}>
+            <Reveal className="about-focus">
               <h3 className="info-title">Focus areas</h3>
               <ul className="chip-list">
                 {about.interests.map(item => (
-                  <li key={item} className="chip">
+                  <li key={item} className="chip chip--quiet">
                     {item}
                   </li>
                 ))}
@@ -39,7 +38,7 @@ export default function About() {
 
         <Reveal as="ul" stagger className="philosophy" aria-label="Development philosophy">
           {about.philosophy.map((item, i) => (
-            <RevealItem as="li" key={item.title} className="card philosophy-card spotlight" onPointerMove={trackSpotlight}>
+            <RevealItem as="li" key={item.title} className="philosophy-item">
               <span className="philosophy-index">0{i + 1}</span>
               <div>
                 <h3>{item.title}</h3>

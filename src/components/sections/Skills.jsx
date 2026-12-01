@@ -14,7 +14,6 @@ import { skillGroups, foundations, projects, experience } from '../../data/portf
 import SectionHeader from '../ui/SectionHeader.jsx';
 import { Reveal, RevealItem, EASE } from '../ui/Reveal.jsx';
 import TechBadge, { TechIcon } from '../ui/TechBadge.jsx';
-import { trackSpotlight } from '../../hooks/spotlight.js';
 import { scrollToTarget } from '../../hooks/useSmoothScroll.js';
 
 const groupIcons = {
@@ -66,14 +65,14 @@ export default function Skills({ onOpenProject }) {
           eyebrow="Stack"
           id="skills-title"
           title={<>A practical stack for shipping <em>full</em> systems.</>}
-          intro="Tools used in production — select any numbered badge to jump to the matching projects and roles."
+          intro="Select any technology to view matching projects and experience."
         />
 
         <Reveal stagger className="skills-bento">
           {skillGroups.map(group => {
             const Icon = groupIcons[group.id] || LuCodeXml;
             return (
-              <RevealItem as="article" key={group.id} className={`card skill-card skill-card--${group.id} spotlight`} onPointerMove={trackSpotlight}>
+              <RevealItem as="article" key={group.id} className={`skill-group skill-group--${group.id}`}>
                 <div className="skill-head">
                   <div className="skill-title-wrap">
                     <span className="skill-icon" aria-hidden="true">
@@ -81,7 +80,6 @@ export default function Skills({ onOpenProject }) {
                     </span>
                     <h3>{group.title}</h3>
                   </div>
-                  <span className="skill-count">{String(group.skills.length).padStart(2, '0')}</span>
                 </div>
                 <ul className="tech-row" aria-label={group.title}>
                   {group.skills.map(skill => {
@@ -91,8 +89,6 @@ export default function Skills({ onOpenProject }) {
                       <li key={skill}>
                         <TechBadge
                           name={skill}
-                          size="sm"
-                          count={total}
                           active={selectedSkill === skill}
                           onClick={total > 0 ? () => setSelectedSkill(curr => (curr === skill ? null : skill)) : undefined}
                         />
@@ -175,12 +171,8 @@ export default function Skills({ onOpenProject }) {
         </AnimatePresence>
 
         <Reveal className="foundations">
-          <p className="foundations-label">Engineering foundations</p>
-          <ul>
-            {foundations.map(f => (
-              <li key={f}>{f}</li>
-            ))}
-          </ul>
+          <p className="foundations-label">Foundations</p>
+          <p className="foundations-list">{foundations.join(' · ')}</p>
         </Reveal>
       </div>
     </section>

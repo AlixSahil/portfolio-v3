@@ -1,12 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, m } from 'motion/react';
-import { LuMenu, LuX, LuSun, LuMoon, LuArrowUpRight, LuSearch } from 'react-icons/lu';
+import { LuMenu, LuX, LuSun, LuMoon, LuArrowUpRight } from 'react-icons/lu';
 import { FaGithub, FaLinkedinIn } from 'react-icons/fa6';
 import { navItems, profile } from '../../data/portfolio.js';
 import { getLenis } from '../../hooks/useSmoothScroll.js';
 import { EASE } from '../ui/Reveal.jsx';
-
-const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
 
 function ThemeToggle({ theme, onToggle }) {
   const isDark = theme === 'dark';
@@ -34,7 +32,7 @@ function ThemeToggle({ theme, onToggle }) {
   );
 }
 
-export default function Header({ activeSection, theme, onToggleTheme, onOpenCommand }) {
+export default function Header({ activeSection, theme, onToggleTheme }) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButtonRef = useRef(null);
@@ -105,16 +103,6 @@ export default function Header({ activeSection, theme, onToggleTheme, onOpenComm
           </nav>
 
           <div className="header-actions">
-            <button
-              type="button"
-              className="cmd-trigger"
-              onClick={onOpenCommand}
-              aria-label="Open quick command palette"
-              title="Quick jump (Ctrl/Cmd + K)"
-            >
-              <LuSearch aria-hidden="true" />
-              <kbd>{isMac ? '⌘K' : 'Ctrl K'}</kbd>
-            </button>
             <ThemeToggle theme={theme} onToggle={onToggleTheme} />
             <a className="btn btn-primary btn-sm header-cta" href="#contact">
               Let&apos;s talk

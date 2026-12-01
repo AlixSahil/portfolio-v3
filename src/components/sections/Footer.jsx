@@ -37,7 +37,6 @@ export default function Footer() {
           <p>
             © {year} {profile.name}. All rights reserved.
           </p>
-          <p>Designed & built by {profile.firstName} · React + Vite</p>
         </div>
       </div>
     </footer>

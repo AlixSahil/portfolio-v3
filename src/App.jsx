@@ -43,7 +43,7 @@ export default function App() {
   return (
     <>
       <m.div className="scroll-progress" style={{ scaleX: progress }} aria-hidden="true" />
-      <Header activeSection={activeSection} theme={theme} onToggleTheme={toggleTheme} onOpenCommand={() => setCmdOpen(true)} />
+      <Header activeSection={activeSection} theme={theme} onToggleTheme={toggleTheme} />
       <main id="main" tabIndex={-1}>
         <Hero />
         <Marquee />

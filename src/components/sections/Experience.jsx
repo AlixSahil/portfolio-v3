@@ -1,10 +1,9 @@
 import React, { useRef } from 'react';
 import { m, useScroll } from 'motion/react';
-import { LuMapPin, LuAward } from 'react-icons/lu';
+import { LuMapPin } from 'react-icons/lu';
 import { experience, achievements } from '../../data/portfolio.js';
 import SectionHeader from '../ui/SectionHeader.jsx';
 import { Reveal, RevealItem } from '../ui/Reveal.jsx';
-import TechBadge from '../ui/TechBadge.jsx';
 import { trackSpotlight } from '../../hooks/spotlight.js';
 
 function Monogram({ name }) {
@@ -66,13 +65,9 @@ export default function Experience() {
                       <li key={h}>{h}</li>
                     ))}
                   </ul>
-                  <ul className="tech-row" aria-label={`Technologies used at ${job.company}`}>
-                    {job.stack.map(t => (
-                      <li key={t}>
-                        <TechBadge name={t} size="sm" />
-                      </li>
-                    ))}
-                  </ul>
+                  <p className="job-stack" aria-label={`Technologies used at ${job.company}`}>
+                    {job.stack.join(' · ')}
+                  </p>
                 </div>
               </Reveal>
             ))}
@@ -85,10 +80,7 @@ export default function Experience() {
         </div>
         <Reveal as="ul" stagger className="achievements">
           {achievements.map(item => (
-            <RevealItem as="li" key={item.title} className="card achievement spotlight" onPointerMove={trackSpotlight}>
-              <span className="achievement-icon" aria-hidden="true">
-                <LuAward />
-              </span>
+            <RevealItem as="li" key={item.title} className="achievement">
               <h4>{item.title}</h4>
               <p className="achievement-issuer">{item.issuer}</p>
               <p>{item.body}</p>

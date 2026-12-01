@@ -68,7 +68,7 @@ export function TechIcon({ name, className = 'tech-icon' }) {
 
 // Badge with a monochrome icon that picks up the brand colour on hover.
 // When `onClick` is supplied, renders as an accessible toggle button for stack cross-filtering.
-export default function TechBadge({ name, size = 'md', onClick, active = false, count = 0 }) {
+export default function TechBadge({ name, size = 'md', onClick, active = false }) {
   const brand = (ICONS[name] || [])[1];
   const style = brand ? { '--brand': brand } : undefined;
   const cls = `tech-badge tech-badge--${size}${onClick ? ' tech-badge--interactive' : ''}${active ? ' is-active' : ''}`;
@@ -78,7 +78,6 @@ export default function TechBadge({ name, size = 'md', onClick, active = false, 
       <button type="button" className={cls} style={style} onClick={onClick} aria-pressed={active}>
         <TechIcon name={name} />
         <span>{name}</span>
-        {count > 0 && <span className="tech-badge-count">{count}</span>}
       </button>
     );
   }

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, m } from 'motion/react';
-import { LuArrowUpRight, LuX, LuPlus, LuExternalLink, LuChevronLeft, LuChevronRight, LuArrowLeft, LuArrowRight } from 'react-icons/lu';
+import { LuArrowUpRight, LuX, LuExternalLink, LuChevronLeft, LuChevronRight, LuArrowLeft, LuArrowRight } from 'react-icons/lu';
 import { FaGithub } from 'react-icons/fa6';
 import { projects } from '../../data/portfolio.js';
 import SectionHeader from '../ui/SectionHeader.jsx';
@@ -16,7 +16,7 @@ function ContextTag({ project }) {
     <span className="context-tag">
       {project.contextLogo && (
         <span className="context-logo">
-          <img src={project.contextLogo} alt="" width="20" height="20" loading="lazy" decoding="async" />
+          <img src={project.contextLogo} alt="" width="18" height="18" loading="lazy" decoding="async" />
         </span>
       )}
       {project.context}
@@ -24,51 +24,23 @@ function ContextTag({ project }) {
   );
 }
 
-function ProjectLinks({ project, onOpen, compact = false }) {
-  return (
-    <div className="project-links">
-      <button type="button" className={`btn btn-secondary${compact ? ' btn-sm' : ''}`} onClick={() => onOpen(project)}>
-        <LuPlus aria-hidden="true" />
-        Case study
-        <span className="sr-only">: {project.title}</span>
-      </button>
-      {project.demo && (
-        <a className={`btn btn-ghost${compact ? ' btn-sm' : ''}`} href={project.demo} target="_blank" rel="noopener noreferrer">
-          Live site
-          <LuArrowUpRight aria-hidden="true" />
-          <span className="sr-only">(opens in a new tab)</span>
-        </a>
-      )}
-      {project.repo && (
-        <a className={`btn btn-ghost${compact ? ' btn-sm' : ''}`} href={project.repo} target="_blank" rel="noopener noreferrer">
-          <FaGithub aria-hidden="true" />
-          Code
-          <span className="sr-only">(opens in a new tab)</span>
-        </a>
-      )}
-    </div>
-  );
-}
-
 function ProjectCard({ project, index, onOpen, reduced }) {
   const featured = project.featured;
-  const maxTech = featured ? 5 : 4;
+  const techLine = project.technologies.slice(0, featured ? 4 : 3).join(' · ');
+
   return (
     <m.article
       layout={reduced ? false : 'position'}
-      initial={reduced ? undefined : { opacity: 0, scale: 0.96 }}
+      initial={reduced ? undefined : { opacity: 0, scale: 0.97 }}
       animate={{ opacity: 1, scale: 1 }}
-      exit={reduced ? undefined : { opacity: 0, scale: 0.96 }}
-      transition={{ duration: 0.35, ease: EASE }}
+      exit={reduced ? undefined : { opacity: 0, scale: 0.97 }}
+      transition={{ duration: 0.32, ease: EASE }}
       className={`card bento-card spotlight${featured ? ' bento-card--featured' : ' bento-card--enterprise'}`}
       onPointerMove={trackSpotlight}
       aria-labelledby={`p-${project.slug}`}
     >
       <button type="button" className="media-button bento-media" onClick={() => onOpen(project)} aria-label={`Open ${project.title} case study`}>
         <ProjectPreview project={project} variant={featured ? 'featured' : 'card'} />
-        <span className="media-cta" aria-hidden="true">
-          Case study <LuArrowUpRight />
-        </span>
       </button>
       <div className="bento-body">
         <p className="project-meta">
@@ -80,17 +52,25 @@ function ProjectCard({ project, index, onOpen, reduced }) {
           <span>{project.subtitle}</span>
         </h3>
         <p className="bento-desc">{project.description}</p>
-        <ul className="tech-row" aria-label="Technology stack">
-          {project.technologies.slice(0, maxTech).map(t => (
-            <li key={t}>
-              <TechBadge name={t} size="sm" />
-            </li>
-          ))}
-          {project.technologies.length > maxTech && <li className="tech-more">+{project.technologies.length - maxTech}</li>}
-        </ul>
+        <p className="bento-stack" aria-label="Primary stack">
+          {techLine}
+        </p>
         <div className="bento-foot">
           <ContextTag project={project} />
-          <ProjectLinks project={project} onOpen={onOpen} compact />
+          <div className="project-links">
+            {project.demo && (
+              <a className="text-link" href={project.demo} target="_blank" rel="noopener noreferrer">
+                Live
+                <LuArrowUpRight aria-hidden="true" />
+                <span className="sr-only"> site (opens in a new tab)</span>
+              </a>
+            )}
+            <button type="button" className="text-link text-link--accent" onClick={() => onOpen(project)}>
+              Case study
+              <LuArrowUpRight aria-hidden="true" />
+              <span className="sr-only">: {project.title}</span>
+            </button>
+          </div>
         </div>
       </div>
     </m.article>
@@ -352,8 +332,8 @@ function CaseStudyDialog({ project, allProjects, onSelect, onClose }) {
 
 const FILTERS = [
   { id: 'all', label: 'All' },
-  { id: 'featured', label: 'Production & Platform' },
-  { id: 'enterprise', label: 'Enterprise · Hindalco' }
+  { id: 'featured', label: 'Production' },
+  { id: 'enterprise', label: 'Enterprise' }
 ];
 
 export default function Work({ selectedProject, onSelectProject }) {
@@ -362,15 +342,6 @@ export default function Work({ selectedProject, onSelectProject }) {
   const reduced = useReducedMotion();
   const selected = onSelectProject ? selectedProject : internalSelected;
   const setSelected = onSelectProject || setInternalSelected;
-
-  const counts = useMemo(
-    () => ({
-      all: projects.length,
-      featured: projects.filter(p => p.featured).length,
-      enterprise: projects.filter(p => !p.featured).length
-    }),
-    []
-  );
 
   const visibleProjects = useMemo(() => {
     if (filter === 'featured') return projects.filter(p => p.featured);
@@ -387,7 +358,7 @@ export default function Work({ selectedProject, onSelectProject }) {
             eyebrow="Selected work"
             id="work-title"
             title={<>Systems built around <em>real</em> workflows.</>}
-            intro="Click any project to inspect its architecture, problem scope and outcome."
+            intro="Select any project to inspect its architecture, problem scope and outcome."
           />
 
           <div className="work-filters" role="group" aria-label="Filter projects">
@@ -409,7 +380,6 @@ export default function Work({ selectedProject, onSelectProject }) {
                     />
                   )}
                   <span className="work-filter-label">{tab.label}</span>
-                  <span className="work-filter-count">{counts[tab.id]}</span>
                 </button>
               );
             })}
